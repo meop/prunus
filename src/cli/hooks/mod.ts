@@ -1,17 +1,4 @@
-/**
- * Prunus shared hook utilities (Deno)
- *
- * Imported by all client hooks. Cross-platform: Windows, macOS, Linux.
- * Install structure expected at runtime:
- *   ~/.prunus/hooks/mod.ts
- *   ~/.prunus/hooks/{tool}/{hook}.ts  ← these import ../mod.ts
- */
-
 import { dirname, join } from '@std/path'
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
 
 export interface HookInput {
   session_id?: string
@@ -43,17 +30,9 @@ export interface ContextNote {
   summary: string
 }
 
-// ---------------------------------------------------------------------------
-// Home directory
-// ---------------------------------------------------------------------------
-
 export function homeDir(): string {
   return Deno.env.get('HOME') ?? Deno.env.get('USERPROFILE') ?? '.'
 }
-
-// ---------------------------------------------------------------------------
-// Settings resolution
-// ---------------------------------------------------------------------------
 
 async function readSettingsFile(dir: string): Promise<PrunusSettings> {
   try {
@@ -87,13 +66,6 @@ async function findProjectSettings(cwd: string): Promise<{ settings: PrunusSetti
   return { settings: merged, dir: layers[0].dir }
 }
 
-/**
- * Load merged config: user settings from ~/.prunus/settings.json,
- * project settings merged from all .prunus/settings.json files walking up from cwd (leaf wins).
- * If the leafmost project file sets enabled:false, walking stops immediately.
- * Project settings override user settings for tree/enabled/project.
- * url and token come only from user settings.
- */
 export async function loadSettings(cwd: string): Promise<PrunusConfig> {
   const userSettings = await readSettingsFile(homeDir())
   const { settings: projectSettings, dir: projectDir } = await findProjectSettings(cwd)
@@ -108,10 +80,6 @@ export async function loadSettings(cwd: string): Promise<PrunusConfig> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Stdin / hook input
-// ---------------------------------------------------------------------------
-
 export async function readStdin(): Promise<string> {
   return await new Response(Deno.stdin.readable).text()
 }
@@ -124,15 +92,10 @@ export function parseHookInput(raw: string): HookInput {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Prunus API calls
-// ---------------------------------------------------------------------------
-
 function authHeaders(config: PrunusConfig): Record<string, string> {
   return config.token ? { 'Authorization': `Bearer ${config.token}` } : {}
 }
 
-/** GET /tree/{tree}/context?query=… — returns relevant tree notes or empty array. */
 export async function fetchContext(config: PrunusConfig, query: string): Promise<ContextNote[]> {
   try {
     const url = `${config.url}/tree/${config.tree}/context?query=${encodeURIComponent(query)}`
@@ -148,15 +111,6 @@ export async function fetchContext(config: PrunusConfig, query: string): Promise
   }
 }
 
-// ---------------------------------------------------------------------------
-// Hook entry points
-// ---------------------------------------------------------------------------
-
-/**
- * Per-prompt context injection entry point.
- * tagStyle: 'xml' for Claude Code (no escaping), 'bracket' for Gemini/Qwen (HTML-escapes < >).
- * output: wraps the context string in the tool-specific JSON envelope.
- */
 export async function runContextHook(
   tagStyle: 'xml' | 'bracket',
   output: (ctx: string) => unknown,

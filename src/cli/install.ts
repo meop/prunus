@@ -1,15 +1,4 @@
 #!/usr/bin/env -S deno run --allow-all
-/**
- * Prunus installer — unified
- * Run locally:  deno run --allow-all install.ts [--yes/-y] [tool ...]
- * Run remotely: deno run --allow-all --reload http://prunus-host:9100/cli/install[.ts] [-y/--yes]
- *
- * tool: claude-code | gemini-cli | opencode | qwen-code
- * flags: -y / --yes — non-interactive, accept all defaults
- */
-
-// ── path helpers ──────────────────────────────────────────────────────────────
-
 const isWindows = Deno.build.os === 'windows'
 const sep = isWindows ? '\\' : '/'
 
@@ -22,7 +11,7 @@ function dirname(p: string): string {
     const norm = p.replaceAll('/', '\\')
     const i = norm.lastIndexOf('\\')
     if (i < 0) return '.'
-    if (i === 2 && norm[1] === ':') return norm.slice(0, 3) // drive root: C:\
+    if (i === 2 && norm[1] === ':') return norm.slice(0, 3)
     return norm.slice(0, i)
   }
   const i = p.lastIndexOf('/')
@@ -31,22 +20,16 @@ function dirname(p: string): string {
 
 function fromFileUrl(url: string | URL): string {
   const pathname = decodeURIComponent((url instanceof URL ? url : new URL(url)).pathname)
-  if (isWindows) return pathname.slice(1).replaceAll('/', '\\') // /C:/foo → C:\foo
+  if (isWindows) return pathname.slice(1).replaceAll('/', '\\')
   return pathname
 }
-
-// ── constants ─────────────────────────────────────────────────────────────────
 
 const HOME = Deno.env.get('HOME') ?? Deno.env.get('USERPROFILE') ?? '.'
 const BASE_URL = new URL('.', import.meta.url).href
 const PRUNUS_DIR = join(HOME, '.prunus')
 
-// ── flags ──────────────────────────────────────────────────────────────────────
-
 const yes = Deno.args.some((a) => a === '-y' || a === '--yes')
 const restArgs = Deno.args.filter((a) => a !== '-y' && a !== '--yes')
-
-// ── prompts ───────────────────────────────────────────────────────────────────
 
 function ask(message: string): string {
   if (yes) return ''
@@ -74,8 +57,6 @@ async function promptConfig(): Promise<{ url: string; token: string }> {
     defaultToken
   return { url, token }
 }
-
-// ── file helpers ──────────────────────────────────────────────────────────────
 
 async function fetchContent(src: string): Promise<string> {
   if (src.startsWith('file://')) return await Deno.readTextFile(fromFileUrl(src))
@@ -163,9 +144,6 @@ async function writeUserSettings(url: string, token: string): Promise<void> {
   await writeJsonFile(join(PRUNUS_DIR, 'settings.json'), settings)
 }
 
-// ── tool selection ────────────────────────────────────────────────────────────
-
-// tool name → binary name in PATH
 const TOOLS: Record<string, string> = {
   'claude-code': 'claude',
   'gemini-cli': 'gemini',
@@ -239,8 +217,6 @@ for (let i = 0; i < tools.length; i++) {
   if (i > 0) console.log('')
   console.log(`=== install ${tool} ===`)
 
-  // ── claude-code ───────────────────────────────────────────────────────────────
-
   if (tool === 'claude-code') {
     const CLAUDE_DIR = join(HOME, '.claude')
     const HOOKS_DIR = join(PRUNUS_DIR, 'hooks', 'claude-code')
@@ -261,7 +237,7 @@ for (let i = 0; i < tools.length; i++) {
     settings.hooks = hooks
     await writeJsonFile(CLAUDE_SETTINGS, settings)
 
-    // MCP servers are read from ~/.claude.json, NOT ~/.claude/settings.json
+    // MCP servers are read from ~/.claude.json, not ~/.claude/settings.json
     const CLAUDE_JSON = join(HOME, '.claude.json')
     const claudeJson = await readJsonFile(CLAUDE_JSON)
     const mcpServers = (claudeJson.mcpServers ?? {}) as Record<string, unknown>
@@ -284,14 +260,11 @@ for (let i = 0; i < tools.length; i++) {
     await cacheHooks([join(HOOKS_DIR, 'user-prompt-submit.ts')])
   }
 
-  // ── gemini-cli ────────────────────────────────────────────────────────────────
-
   if (tool === 'gemini-cli') {
     const GEMINI_DIR = join(HOME, '.gemini')
     const HOOKS_DIR = join(PRUNUS_DIR, 'hooks', 'gemini-cli')
     const GEMINI_SETTINGS = join(GEMINI_DIR, 'settings.json')
 
-    // Remove stale prunus.md if present from older installs
     try {
       await Deno.remove(join(GEMINI_DIR, 'commands', 'prunus.md'))
       console.log(`removed stale ${join(GEMINI_DIR, 'commands', 'prunus.md')}`)
@@ -322,7 +295,7 @@ for (let i = 0; i < tools.length; i++) {
     }]
     settings.hooks = hooks
 
-    // Gemini CLI uses httpUrl for StreamableHTTP MCP servers
+    // httpUrl selects StreamableHTTP
     const mcpServers = (settings.mcpServers ?? {}) as Record<string, unknown>
     const mcpEntry: Record<string, unknown> = { httpUrl: `${url}/mcp` }
     if (token) mcpEntry.headers = { Authorization: `Bearer ${token}` }
@@ -341,8 +314,6 @@ for (let i = 0; i < tools.length; i++) {
     await cacheHooks([join(HOOKS_DIR, 'before-agent.ts')])
   }
 
-  // ── opencode ──────────────────────────────────────────────────────────────────
-
   if (tool === 'opencode') {
     const OPENCODE_CONFIG = join(HOME, '.config', 'opencode')
     const PLUGIN_DIR = join(OPENCODE_CONFIG, 'plugins')
@@ -354,8 +325,7 @@ for (let i = 0; i < tools.length; i++) {
       (s) => '---\nname: prunus\ndescription: Manage prunus settings for the current project\n---\n\n' + s,
     )
 
-    // OpenCode uses "mcp" key (not "mcpServers") with type: "remote" for HTTP servers.
-    // The plugin is auto-discovered from the plugins/ directory — no explicit registration needed.
+    // OpenCode's key is "mcp", not "mcpServers", with type "remote" for HTTP.
     const config = await readJsonFile(OPENCODE_JSON)
     const mcpEntry: Record<string, unknown> = { type: 'remote', url: `${url}/mcp` }
     if (token) mcpEntry.headers = { Authorization: `Bearer ${token}` }
@@ -368,8 +338,6 @@ for (let i = 0; i < tools.length; i++) {
     await Deno.mkdir(PLUGIN_DIR, { recursive: true })
     await copyOrFetch(new URL('plugins/opencode/prunus.ts', BASE_URL).href, join(PLUGIN_DIR, 'prunus.ts'))
   }
-
-  // ── qwen-code ─────────────────────────────────────────────────────────────────
 
   if (tool === 'qwen-code') {
     const QWEN_DIR = join(HOME, '.qwen')
@@ -398,7 +366,7 @@ for (let i = 0; i < tools.length; i++) {
     }]
     settings.hooks = hooks
 
-    // Qwen-Code is a Gemini CLI fork; httpUrl selects StreamableHTTP transport
+    // httpUrl selects StreamableHTTP
     const mcpServers = (settings.mcpServers ?? {}) as Record<string, unknown>
     const mcpEntry: Record<string, unknown> = { httpUrl: `${url}/mcp` }
     if (token) mcpEntry.headers = { Authorization: `Bearer ${token}` }
@@ -419,7 +387,7 @@ for (let i = 0; i < tools.length; i++) {
     )
     await cacheHooks([join(HOOKS_DIR, 'user-prompt-submit.ts')])
   }
-} // end for (const tool of tools)
+}
 
 console.log('')
 console.log('=== post-install ===')

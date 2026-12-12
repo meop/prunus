@@ -57,7 +57,6 @@ export async function startTreeWatcher(): Promise<void> {
       const filePath = rel.slice(slash + 1)
       if (filePath.startsWith('.profiles/') || filePath.includes('/.profiles/')) continue
       if (event.kind === 'remove') {
-        // triggerHeal=true: human deleted a note, semantic cleanup needed
         enqueue({ type: 'prune', tree, path: filePath, triggerHeal: true })
       } else {
         enqueue({ type: 'survey', tree, path: filePath })

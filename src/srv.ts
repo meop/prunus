@@ -33,12 +33,10 @@ Deno.serve(
     const url = new URL(req.url)
     const { pathname } = url
 
-    // ── Probe ───────────────────────────────────────────────────────────────
     if (pathname === '/' && req.method === 'GET') {
       return new Response('prunus', { status: 200 })
     }
 
-    // ── Client install files (public — no auth) ──────────────────────────────
     if (pathname === `${ROUTE_CLI}/install` && req.method === 'GET') {
       return Response.redirect(`${url.origin}${ROUTE_CLI}/install.ts`, 302)
     }
@@ -57,7 +55,6 @@ Deno.serve(
       }
     }
 
-    // ── Health (public — no auth, no sensitive data) ────────────────────────
     if (pathname === ROUTE_HEALTH && req.method === 'GET') {
       return Response.json(await getHealth())
     }
@@ -65,7 +62,6 @@ Deno.serve(
     const authError = checkAuth(req)
     if (authError) return authError
 
-    // ── Tree routes ────────────────────────────────────────────────────────
     const ctxMatch = pathname.match(new RegExp(`^${ROUTE_GROVE}/([^/]+)/context$`))
     if (ctxMatch && req.method === 'GET') {
       const tree = ctxMatch[1]
@@ -98,7 +94,6 @@ Deno.serve(
       return Response.json({ notes })
     }
 
-    // ── MCP ──────────────────────────────────────────────────────────────────
     if (pathname === ROUTE_MCP && req.method === 'POST') {
       const body = (await req.json()) as JSONRPCMessage
       const method = 'method' in body ? String(body.method) : 'unknown'

@@ -196,7 +196,6 @@ async function processJob(job: Job): Promise<void> {
     return
   }
 
-  // Cascade: prune(triggerHeal) → heal. prune(no flag) → stops here.
   if (job.type === 'prune') {
     const record = await store.getNoteByPath(job.tree, job.path)
     if (record) {
@@ -241,7 +240,6 @@ async function processJob(job: Job): Promise<void> {
 
     await runAgent(systemPrompt, userMessage, tools)
 
-    // grow outputs: survey modified, prune deleted — no triggerHeal (grow handles its own ripple)
     for (const path of deleted) enqueue({ type: 'prune', tree: job.tree, path })
     for (const path of modified) enqueue({ type: 'survey', tree: job.tree, path })
     log.info('queue', `grow [${job.tree}] done: ${modified.size} written, ${deleted.size} deleted`)
@@ -270,15 +268,12 @@ async function processJob(job: Job): Promise<void> {
 
     await runAgent(systemPrompt, userMessage, tools, 20)
 
-    // shape outputs: survey modified, prune deleted — no triggerHeal (shape handles its own ripple)
     for (const path of deleted) enqueue({ type: 'prune', tree: job.tree, path })
     for (const path of modified) enqueue({ type: 'survey', tree: job.tree, path })
     log.info('queue', `shape [${job.tree}] done: ${modified.size} written, ${deleted.size} deleted`)
     return
   }
 
-  // Cascade: heal → survey modified, prune deleted (no triggerHeal — heal does not re-trigger heal).
-  // Re-entry can only happen via the watcher seeing heal's file writes, which is bounded by job dedup.
   if (job.type === 'heal') {
     if (!SETTINGS.llm.chat.model) return
     const modified = new Set<string>()

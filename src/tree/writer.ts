@@ -4,8 +4,6 @@ import { dirname, join } from '@std/path'
 import { SETTINGS } from '../stng.ts'
 import { buildNoteContent, type Frontmatter } from './parser.ts'
 
-// Per-(tree,path) async mutex: chained Promise so only one write runs at a time.
-// Map entry is cleaned up once no further writes are queued.
 const mutexes = new Map<string, Promise<void>>()
 
 export async function writeNote(tree: string, path: string, fm: Frontmatter, body: string): Promise<void> {

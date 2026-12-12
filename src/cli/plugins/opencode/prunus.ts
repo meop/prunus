@@ -1,21 +1,3 @@
-/**
- * Prunus plugin for OpenCode — context injection
- *
- * Drop this file in ~/.config/opencode/plugins/ and it is auto-loaded.
- * No package.json or explicit registration needed.
- *
- * Capabilities:
- *   - Per-prompt: fetches relevant tree notes based on the user's message text
- *     (chat.message → cache notes → experimental.chat.system.transform → inject)
- *
- * Runtime: OpenCode loads plugins in-process via its Bun runtime.
- * fetch and AbortSignal are Bun globals.
- *
- * Configuration: ~/.prunus/settings.json (url, token) and
- * .prunus/settings.json walked up from the session directory (tree, enabled, project).
- * Run /prunus init from any project to enable prunus there.
- */
-
 // deno-lint-ignore-file no-explicit-any no-process-global
 import { dirname, join } from 'node:path'
 
@@ -83,14 +65,9 @@ export const prunus = ({ directory }: { directory: string; client: any }) => {
     return token ? { Authorization: `Bearer ${token}` } : {}
   }
 
-  // Notes fetched for the latest user prompt — updated on each chat.message, read in system.transform
   let cachedNotes: ContextNote[] = []
 
   return {
-    /**
-     * Per-prompt: extract user message text, fetch relevant notes, cache for system.transform.
-     * chat.message fires after the user message is parsed, before the LLM call.
-     */
     'chat.message': async (
       _input: { sessionID: string; messageID?: string },
       output: { parts: Array<{ type: string; text?: string }> },
@@ -118,10 +95,7 @@ export const prunus = ({ directory }: { directory: string; client: any }) => {
       }
     },
 
-    /**
-     * Inject cached notes into the system prompt for the LLM call triggered by this message.
-     * system.transform fires after chat.message for the same turn.
-     */
+    // Fires after chat.message for the same turn.
     'experimental.chat.system.transform': async (
       _input: { sessionID?: string; model: any },
       output: { system: string[] },

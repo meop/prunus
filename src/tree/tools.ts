@@ -8,7 +8,6 @@ import { emptyFrontmatter, parseFrontmatter } from './parser.ts'
 import { readNote } from './reader.ts'
 import { writeNote } from './writer.ts'
 
-// Returns the set of paths modified during the agent run, for callers to survey.
 export function treeTools(tree: string, modified: Set<string>, deleted: Set<string>): Tool[] {
   return [
     {

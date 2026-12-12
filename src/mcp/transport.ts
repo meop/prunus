@@ -1,8 +1,6 @@
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js'
 
-// Stateless request/response transport for Deno.serve HTTP handlers.
-// One instance per request: connect → dispatch → done.
 export class RequestTransport implements Transport {
   private _resolve?: (message: JSONRPCMessage) => void
 
@@ -26,7 +24,6 @@ export class RequestTransport implements Transport {
   }
 
   dispatch(message: JSONRPCMessage): Promise<JSONRPCMessage | null> {
-    // Notifications have no id and expect no response
     if (!('id' in message)) {
       this.onmessage?.(message)
       return Promise.resolve(null)

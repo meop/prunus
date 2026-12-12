@@ -2,7 +2,7 @@ import { SETTINGS } from './stng.ts'
 
 export function checkAuth(req: Request): Response | null {
   const token = SETTINGS.srv?.auth?.token ?? ''
-  if (!token) return null // no auth configured
+  if (!token) return null
 
   const header = req.headers.get('Authorization')
   if (!header?.startsWith('Bearer ')) {
@@ -16,7 +16,7 @@ export function checkAuth(req: Request): Response | null {
 
 export function timingSafeEqual(a: string, b: string): boolean {
   const enc = new TextEncoder()
-  // Pad both to 256 chars so length doesn't leak
+  // Padded so the comparison does not leak the length
   const aBytes = enc.encode(a.padEnd(256).slice(0, 256))
   const bBytes = enc.encode(b.padEnd(256).slice(0, 256))
   let diff = a.length ^ b.length

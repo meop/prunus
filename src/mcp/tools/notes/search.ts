@@ -32,7 +32,6 @@ export function register(server: McpServer): void {
             vectorGate: SETTINGS.search.vector.gate,
           })
         } catch {
-          // Embed service unavailable — fall back to FTS only
           results = await store.searchNotesFts(args.tree, args.query, limit)
         }
 
