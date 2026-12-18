@@ -1,7 +1,7 @@
 # Clients
 
-Client-side integration details for all supported AI coding tools. See `AGENTS.md` for server architecture, MCP tools,
-and settings schema.
+Client-side integration details for all supported AI coding tools. See `../README.md` for the MCP tools and settings,
+and `DESIGN.md` for the server design.
 
 ## Overview
 
