@@ -64,9 +64,6 @@ After every change run them in this order: `format`, `lint` (fix what it finds a
 
 ## Publishing
 
-Releases follow the `git` skill: the version bump goes in the commit with the change, CI tags and publishes a version
-that has no tag yet, a stable version from `main` and a pre-release version only from its `rc-<version>` branch.
-
-The repo has no version to bump except the MCP server's `version` in `src/mcp/server.ts`, and no CI workflow. Nothing is
-published as a package. Clients install from a running server's `/cli/install`, which serves the files under `src/cli/`
+prunus does not release: it has no CI workflow and publishes no package. The only version is the MCP server's `version`
+in `src/mcp/server.ts`. Clients install from a running server's `/cli/install`, which serves the files under `src/cli/`
 as they are on that server.

@@ -11,7 +11,7 @@ Each client does two things:
    matching note summaries as additional context. The session AI can then call `read_note` or `search_notes` via MCP to
    retrieve full content.
 
-2. **Knowledge capture** — the user explicitly invokes `/prunus ingest [guidance]` at a meaningful point in the session.
+2. **Knowledge capture** — the user explicitly invokes `/prunus update [guidance]` at a meaningful point in the session.
    The session AI composes a curated summary document (capturing conclusions, decisions, validated approaches — not dead
    ends or abandoned attempts) and sends it to prunus via the `update_notes` MCP tool. The server LLM extracts and files
    the knowledge.
